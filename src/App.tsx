@@ -10,8 +10,8 @@ function App() {
         <TaskBoard />
       </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      {/* <div className="ticks"></div> */}
+      {/* <section id="spacer"></section> */}
     </>
   )
 }
