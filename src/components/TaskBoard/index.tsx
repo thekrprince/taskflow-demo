@@ -1,50 +1,20 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useTasks, useFilteredTasks, useTaskStats } from "../../hooks";
+import type { Task } from "../../types/types";
 
 export default function TaskBoard() {
-  const [tasks, setTasks] = useState([]);
-  const [completedTasks, setCompletedTasks] = useState([]);
-  const [pendingTasks, setPendingTasks] = useState([]);
   const [search, setSearch] = useState("");
-  const [filteredTasks, setFilteredTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const { tasks, loading, error } = useTasks();
+  const filteredTasks = useFilteredTasks(tasks, search);
+  const { completed: completedTasks, pending: pendingTasks } =
+    useTaskStats(tasks);
 
-  async function fetchTasks() {
-    setLoading(true);
-
-    const response = await fetch("/api/tasks");
-    const data = await response.json();
-
-    setTasks(data);
-
-    const completed = data.filter(
-      (task: any) => task.status === "completed"
-    );
-
-    const pending = data.filter(
-      (task: any) => task.status === "pending"
-    );
-
-    setCompletedTasks(completed);
-    setPendingTasks(pending);
-
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    fetchTasks();
-  }, []);
-
-  useEffect(() => {
-    if (search.trim() === "") {
-      setFilteredTasks(tasks);
-    } else {
-      const filtered = tasks.filter((task: any) =>
-        task.title.toLowerCase().includes(search.toLowerCase())
-      );
-
-      setFilteredTasks(filtered);
-    }
-  }, [search, tasks]);
+  const renderTaskCard = (task: Task) => (
+    <div key={task.id}>
+      <h3>{task.title}</h3>
+      <p>{task.status}</p>
+    </div>
+  );
 
   return (
     <div>
@@ -57,18 +27,18 @@ export default function TaskBoard() {
       />
 
       {loading && <p>Loading...</p>}
+      {error && <p style={{ color: "red" }}>Error: {error}</p>}
 
-      <div>
-        <h2>Completed: {completedTasks.length}</h2>
-        <h2>Pending: {pendingTasks.length}</h2>
-      </div>
+      {!loading && !error && (
+        <>
+          <div>
+            <h2>Completed: {completedTasks.length}</h2>
+            <h2>Pending: {pendingTasks.length}</h2>
+          </div>
 
-      {filteredTasks.map((task: any) => (
-        <div key={task.id}>
-          <h3>{task.title}</h3>
-          <p>{task.status}</p>
-        </div>
-      ))}
+          {filteredTasks.map(renderTaskCard)}
+        </>
+      )}
     </div>
   );
 }
